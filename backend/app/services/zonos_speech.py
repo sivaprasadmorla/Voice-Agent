@@ -13,6 +13,7 @@ import httpx
 
 from .audio import PcmWave, make_wave, read_wave
 from .errors import SpeechUnavailable, VoiceDeskError
+from .speech_tempo import SpeechTempo
 
 logger = logging.getLogger(__name__)
 WARM_DELIVERY = {
@@ -22,6 +23,7 @@ WARM_DELIVERY = {
     "delivery.tempo": 0.55,
     "expressive.expressive": 0.85,
 }
+WARM_SPEECH_TEMPO = 0.80
 
 
 def _pace_reply(wav: PcmWave) -> bytes:
@@ -59,6 +61,7 @@ class ZonosTeluguSpeech:
         self._url = f"http://127.0.0.1:{port}/v2/generate"
         self._token = token
         self._controls = WARM_DELIVERY if warm_delivery else {}
+        self._warm_delivery = warm_delivery
         self._cache_dir = cache_dir
 
     @property
@@ -89,12 +92,24 @@ class ZonosTeluguSpeech:
         key = sha256(b"zonos-paced-wav-v1\0" + payload).hexdigest()
         return self._cache_dir / f"{key}.wav"
 
-    def cached_wave(self, text: str) -> bytes | None:
+    def _cached_source_wave(self, text: str) -> bytes | None:
         try:
             path = self._cache_path(text)
             return path.read_bytes() if path is not None else None
         except (OSError, ValueError):
             return None
+
+    def _delivery_wave(self, audio: bytes) -> bytes:
+        if not self._warm_delivery:
+            return audio
+        raw = read_wave(audio)
+        tempo = SpeechTempo(raw.rate, raw.channels, "s16", WARM_SPEECH_TEMPO)
+        slowed = b"".join((*tempo.feed(raw.pcm), *tempo.finish()))
+        return make_wave(slowed, raw.rate, raw.channels) if slowed else audio
+
+    def cached_wave(self, text: str) -> bytes | None:
+        audio = self._cached_source_wave(text)
+        return self._delivery_wave(audio) if audio is not None else None
 
     def cache_wave(self, text: str, *, parts: tuple[str, str] | None = None) -> None:
         path = self._cache_path(text)
@@ -105,10 +120,10 @@ class ZonosTeluguSpeech:
         else:
             for part in parts:
                 self.cache_wave(part)
-            first, second = (read_wave(self.synthesize(part)) for part in parts)
+            first, second = (read_wave(self._cached_source_wave(part) or self._synthesize(part, timeout=90)) for part in parts)
             if (first.rate, first.channels) != (second.rate, second.channels):
                 raise SpeechUnavailable("The two audio clips use different formats.")
-            pause = bytes(round(first.rate * 0.18) * first.channels * 2)
+            pause = bytes(round(first.rate * 0.30) * first.channels * 2)
             audio = make_wave(first.pcm + pause + second.pcm, first.rate, first.channels)
             read_wave(audio)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -133,8 +148,16 @@ class ZonosTeluguSpeech:
                     if (response.headers.get("x-audio-sample-rate"), response.headers.get("x-audio-channels"),
                             response.headers.get("x-audio-format")) != ("44100", "1", "float32"):
                         raise ValueError("Unexpected streaming audio format.")
-                    async for chunk in response.aiter_bytes():
-                        yield chunk
+                    if self._warm_delivery:
+                        tempo = SpeechTempo(44100, 1, "flt", WARM_SPEECH_TEMPO)
+                        async for chunk in response.aiter_bytes():
+                            for paced in tempo.feed(chunk):
+                                yield paced
+                        for paced in tempo.finish():
+                            yield paced
+                    else:
+                        async for chunk in response.aiter_bytes():
+                            yield chunk
         except (httpx.HTTPError, OSError, ValueError) as exc:
             logger.warning("event=zonos_stream_unavailable error=%s", type(exc).__name__)
             raise SpeechUnavailable("The local Telugu audio stream was interrupted.") from exc
@@ -143,7 +166,7 @@ class ZonosTeluguSpeech:
         cached = self.cached_wave(text)
         if cached is not None:
             return cached
-        return self._synthesize(text, timeout=35)
+        return self._delivery_wave(self._synthesize(text, timeout=35))
 
     def _synthesize(self, text: str, *, timeout: float) -> bytes:
         try:

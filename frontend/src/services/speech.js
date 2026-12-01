@@ -1,5 +1,7 @@
 import { wavFile } from './recording'
 
+const MAX_REPLY_SECONDS = 38
+
 export function openSpeechContext() {
   if (!window.AudioContext) return null
   try {
@@ -43,7 +45,7 @@ export async function playSpeechStream(response, context, { signal, onStart }) {
 
       const samples = new Float32Array(data.buffer, 0, size / 4)
       length += samples.length
-      if (length > rate * 30) throw new Error('The audio reply exceeded 30 seconds.')
+      if (length > rate * MAX_REPLY_SECONDS) throw new Error('The audio reply exceeded 38 seconds.')
       frames.push(samples)
       const buffer = context.createBuffer(1, samples.length, rate)
       buffer.copyToChannel(samples, 0)

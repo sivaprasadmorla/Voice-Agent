@@ -24,6 +24,7 @@ from .services.google_speech import GoogleTeluguSpeech
 from .services.sarvam_speech import SarvamTeluguSpeech
 from .services.voice_clone import LocalVoiceClone
 from .services.voice_pipeline import VoicePipeline
+from .services.zonos_speech import ZonosTeluguSpeech
 
 logger = logging.getLogger(__name__)
 LOCALES = {"en": "en-US", "te": "te-IN"}
@@ -141,13 +142,22 @@ def create_app(settings: Settings | None = None, pipeline: VoicePipeline | None 
     ) -> str:
         response = VoiceResponse()
         audio = None
-        spoken = for_speech(format_reply(message) if tenglish else message) if language == "te" else message
+        delivery = format_reply(message) if tenglish and language == "te" else message
+        spoken = for_speech(delivery) if language == "te" else message
         if language == "te" and native_telugu is not None and speech_budget > 0:
             try:
                 async with timeout(min(speech_budget, 3.8)):
                     audio = await to_thread.run_sync(native_telugu.synthesize, spoken, abandon_on_cancel=True)
             except (SpeechUnavailable, TimeoutError) as exc:
                 logger.warning("event=phone_telugu_voice_fallback reason=%s", type(exc).__name__)
+        elif language == "te" and speech_budget > 0:
+            telugu = pipelines[language]
+            if isinstance(telugu.tts, ZonosTeluguSpeech):
+                try:
+                    speech_text = telugu.speech_text(delivery)
+                    audio = await run_in_threadpool(telugu.tts.cached_wave, speech_text)
+                except VoiceDeskError as exc:
+                    logger.warning("event=phone_telugu_voice_fallback reason=%s", type(exc).__name__)
         elif language == "en":
             if greeting_audio is not None and message == greeting_audio[0]:
                 audio = greeting_audio[1]

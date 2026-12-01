@@ -46,7 +46,11 @@ def main() -> None:
                 variants[(entry.answer, entry.question)] = None
                 if offered:
                     variants[(message, entry.question)] = (entry.answer, entry.follow_up.question)
-            variants.update({(ACKNOWLEDGEMENT["te"], ""): None, (CLARIFICATION["te"], ""): None})
+            variants.update({
+                (pipeline.receptionist.phone_greeting, ""): None,
+                (ACKNOWLEDGEMENT["te"], ""): None,
+                (CLARIFICATION["te"], ""): None,
+            })
             def prepare(message: str, question: str) -> str:
                 reply = format_reply(message, question=question, browser_delivery=True) if settings.reply_style == "tenglish" else message
                 return pipeline.speech_text(reply)

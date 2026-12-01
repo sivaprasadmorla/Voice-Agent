@@ -150,6 +150,8 @@ To activate that profile, set `VOICEDESK_KNOWLEDGE_DIR=knowledge_base/apollo-nel
 
 The browser displays each answer as soon as retrieval finishes. ZONOS3 audio streams separately and another question can supersede pending playback. Other voice providers return a WAV once synthesis finishes. For a public-information profile, run `python -m backend.app.knowledge_index --warm-replies` with ZONOS3 running to pre-render the indexed Telugu answers. Re-run it after editing answers or changing voices.
 
+`VOICEDESK_ZONOS_WARM_DELIVERY=1` plays Telugu replies at 80% of their generated speed while preserving pitch. With ZONOS3 configured and no cloud Telugu synthesizer, the phone listener plays prepared clips when available and uses the configured Twilio voice for other replies.
+
 The browser submits a microphone recording after about a second of silence following speech. The Stop button also submits manually. When the multilingual Whisper Tiny model is available at `models/whisper/tiny`, the browser uses it for high-confidence language detection and loads it and the transcription models at startup. Less certain detections use the existing Whisper Small detector.
 
 ## Enable Claude
