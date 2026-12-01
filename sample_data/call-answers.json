@@ -1,0 +1,34 @@
+{
+  "answers": [
+    {
+      "language": "en",
+      "question": "What should I bring on my first visit?",
+      "answer": "Bring identification and any relevant dental records you already have."
+    },
+    {
+      "language": "en",
+      "question": "Can you confirm my dental insurance coverage?",
+      "answer": "Ask the clinic staff to verify your insurance coverage before your visit."
+    },
+    {
+      "language": "en",
+      "question": "Who is speaking on the phone?",
+      "answer": "I'm VoiceDesk AI, the AI receptionist for BrightSmile Dental Clinic."
+    },
+    {
+      "language": "te",
+      "question": "మొదటిసారి క్లినిక్‌కి వచ్చేటప్పుడు ఏం తీసుకురావాలి?",
+      "answer": "గుర్తింపు పత్రం, మీ దగ్గర ఉన్న దంత చికిత్స రికార్డులు తీసుకురండి."
+    },
+    {
+      "language": "te",
+      "question": "నా ఇన్సూరెన్స్ ఇక్కడ వర్తిస్తుందా?",
+      "answer": "మీ అపాయింట్‌మెంట్‌కి ముందు బీమా వర్తిస్తుందో లేదో క్లినిక్ సిబ్బందిని అడగండి."
+    },
+    {
+      "language": "te",
+      "question": "ఫోన్‌లో మాట్లాడుతున్నది ఎవరు?",
+      "answer": "నేను బ్రైట్ స్మైల్ దంత క్లినిక్‌కి ఏఐ రిసెప్షనిస్ట్‌ని."
+    }
+  ]
+}

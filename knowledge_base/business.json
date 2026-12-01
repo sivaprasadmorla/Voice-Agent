@@ -1,0 +1,12 @@
+{
+  "name": "BrightSmile Dental Clinic",
+  "timezone": "Asia/Kolkata",
+  "currency": "INR",
+  "price_unit": "rupees",
+  "working_days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+  "opens_at": "09:00",
+  "closes_at": "18:00",
+  "team": "clinic staff",
+  "contact_instructions": "Ask at the clinic's front desk during opening hours.",
+  "emergency_response": "If this may be a medical emergency, contact local emergency services now."
+}

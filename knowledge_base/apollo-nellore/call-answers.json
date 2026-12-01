@@ -1,0 +1,483 @@
+{
+  "answers": [
+    {
+      "language": "en",
+      "question": "Where are you located?",
+      "answer": "Apollo Specialty Hospitals, Nellore is on Muthukur Road, Pinakini Avenue, Ramji Nagar, Nellore, Andhra Pradesh. The PIN code is 524004.",
+      "aliases": [
+        "where is the hospital",
+        "where is apollo hospital in nellore",
+        "what is your address",
+        "hospital address",
+        "where is apollo nellore",
+        "location",
+        "Which street should I go to in Ramji Nagar?",
+        "Where exactly is the Apollo facility?",
+        "Apollo hospital location in Nellore",
+        "What road is the Nellore hospital on?"
+      ],
+      "source_url": "https://www.apollohospitals.com/hospital/nellore",
+      "topic": "location",
+      "follow_up": {
+        "topic": "contact",
+        "question": "Would you like the hospital phone number?"
+      }
+    },
+    {
+      "language": "te",
+      "question": "హాస్పిటల్ ఎక్కడ ఉంది?",
+      "answer": "అపోలో స్పెషాలిటీ హాస్పిటల్స్ నెల్లూరులో ఉంది. ముత్తుకూరు రోడ్‌లో, పినాకిని అవెన్యూ, రామ్‌జీ నగర్ దగ్గర.",
+      "aliases": [
+        "Where are you located?",
+        "where is the hospital",
+        "where is apollo hospital in nellore",
+        "what is your address",
+        "hospital address",
+        "where is apollo nellore",
+        "location",
+        "మీ హాస్పిటల్ ఎక్కడ ఉంది",
+        "అడ్రస్ చెప్పండి",
+        "hospital ekkada undi",
+        "mee hospital ekkada undi",
+        "Which street should I go to in Ramji Nagar?",
+        "Where exactly is the Apollo facility?",
+        "Apollo hospital location in Nellore",
+        "What road is the Nellore hospital on?"
+      ],
+      "source_url": "https://www.apollohospitals.com/hospital/nellore",
+      "topic": "location",
+      "follow_up": {
+        "topic": "contact",
+        "question": "హాస్పిటల్ ఫోన్ నంబర్ కూడా చెప్పనా?"
+      }
+    },
+    {
+      "language": "en",
+      "question": "What is the hospital phone number?",
+      "answer": "The official Apollo directory lists 0861 666 7333 for the Nellore hospital.",
+      "aliases": [
+        "phone number",
+        "what is your phone number",
+        "apollo nellore phone number",
+        "contact number",
+        "hospital contact number",
+        "how do i contact the hospital",
+        "i want to speak to hospital staff"
+      ],
+      "source_url": "https://www.apollohospitals.com/hospital/nellore",
+      "topic": "contact"
+    },
+    {
+      "language": "te",
+      "question": "హాస్పిటల్ ఫోన్ నంబర్ ఏంటి?",
+      "answer": "నెల్లూరు అపోలో హాస్పిటల్ ఫోన్ నంబర్. సున్నా ఎనిమిది ఆరు ఒకటి. ఆరు ఆరు ఆరు. ఏడు మూడు మూడు మూడు.",
+      "aliases": [
+        "What is the hospital phone number?",
+        "phone number",
+        "what is your phone number",
+        "apollo nellore phone number",
+        "contact number",
+        "hospital contact number",
+        "how do i contact the hospital",
+        "i want to speak to hospital staff",
+        "ఫోన్ నంబర్ చెప్పండి",
+        "మీ ఫోన్ నంబర్ ఏంటి",
+        "phone number cheppandi"
+      ],
+      "source_url": "https://www.apollohospitals.com/hospital/nellore",
+      "topic": "contact"
+    },
+    {
+      "language": "en",
+      "question": "How do I book an appointment?",
+      "answer": "You can book through the official Apollo Hospitals website or call the Nellore hospital on 0861 666 7333.",
+      "aliases": [
+        "i want to book an appointment",
+        "book an appointment",
+        "i need an appointment",
+        "can you book an appointment",
+        "what appointments are available",
+        "what times are available",
+        "can i see a doctor today",
+        "book an appointment tomorrow",
+        "I want a doctor's slot",
+        "How can I see a doctor at Apollo Nellore?",
+        "How can I schedule an appointment?"
+      ],
+      "source_url": "https://www.apollohospitals.com/hospitals/apollo-specialty-hospitals-nellore",
+      "topic": "appointments",
+      "follow_up": {
+        "topic": "documents",
+        "question": "Would you like to know what to bring?"
+      }
+    },
+    {
+      "language": "te",
+      "question": "అపాయింట్‌మెంట్ ఎలా బుక్ చేయాలి?",
+      "answer": "అపాయింట్మెంట్ కోసం అపోలో హాస్పిటల్స్ వెబ్‌సైట్‌లో బుక్ చేయండి. లేదా నెల్లూరు హాస్పిటల్‌కి కాల్ చేయండి. సున్నా ఎనిమిది ఆరు ఒకటి. ఆరు ఆరు ఆరు. ఏడు మూడు మూడు మూడు.",
+      "aliases": [
+        "How do I book an appointment?",
+        "i want to book an appointment",
+        "book an appointment",
+        "i need an appointment",
+        "can you book an appointment",
+        "what appointments are available",
+        "what times are available",
+        "can i see a doctor today",
+        "book an appointment tomorrow",
+        "నాకు అపాయింట్‌మెంట్ కావాలి",
+        "అపాయింట్‌మెంట్ బుక్ చేయండి",
+        "appointment ela book cheyali",
+        "naaku appointment kavali",
+        "I want a doctor's slot",
+        "How can I see a doctor at Apollo Nellore?",
+        "How can I schedule an appointment?"
+      ],
+      "source_url": "https://www.apollohospitals.com/hospitals/apollo-specialty-hospitals-nellore",
+      "topic": "appointments",
+      "follow_up": {
+        "topic": "documents",
+        "question": "వచ్చేటప్పుడు ఏం తీసుకురావాలో చెప్పనా?"
+      }
+    },
+    {
+      "language": "en",
+      "question": "Is emergency care available on Sunday?",
+      "answer": "Yes. The Nellore emergency department is open 24 hours, every day, including Sundays and holidays.",
+      "aliases": [
+        "is the emergency department open 24 hours",
+        "is emergency open now",
+        "is your emergency department open today",
+        "is emergency open on sunday",
+        "emergency department hours",
+        "emergency hours",
+        "is emergency available tonight",
+        "is emergency open on holidays",
+        "Can I go to the ER during the night?",
+        "Do you have 24/7 emergency care?",
+        "Is the emergency room open at night?"
+      ],
+      "source_url": "https://www.apollohospitals.com/nellore/departments/emergency",
+      "topic": "emergency"
+    },
+    {
+      "language": "te",
+      "question": "సండే ఎమర్జెన్సీ ఓపెన్ ఉంటుందా?",
+      "answer": "అవును. సండే కూడా ఎమర్జెన్సీ డిపార్ట్‌మెంట్ ఓపెన్ లో ఉంటుంది. రోజూ ఇరవై నాలుగు గంటలు అందుబాటులో ఉంటుంది.",
+      "aliases": [
+        "Is emergency care available on Sunday?",
+        "is the emergency department open 24 hours",
+        "is emergency open now",
+        "is your emergency department open today",
+        "is emergency open on sunday",
+        "emergency department hours",
+        "emergency hours",
+        "is emergency available tonight",
+        "is emergency open on holidays",
+        "ఎమర్జెన్సీ ఎప్పుడు ఓపెన్ ఉంటుంది",
+        "ఎమర్జెన్సీ ఆదివారం ఓపెన్ ఉంటుందా",
+        "sunday emergency open aa",
+        "emergency open aa",
+        "Can I go to the ER during the night?",
+        "Do you have 24/7 emergency care?",
+        "Is the emergency room open at night?"
+      ],
+      "source_url": "https://www.apollohospitals.com/nellore/departments/emergency",
+      "topic": "emergency"
+    },
+    {
+      "language": "en",
+      "question": "What are your opening hours?",
+      "answer": "The emergency department is open around the clock. Outpatient and visiting times vary, so please check with the hospital for the department or doctor you need.",
+      "aliases": [
+        "what are your clinic hours",
+        "hospital timings",
+        "are you open on sunday",
+        "sunday open aa",
+        "is the hospital open today",
+        "what are the visiting hours",
+        "what are the opd timings",
+        "are you open today",
+        "what are your hours",
+        "What is the OPD schedule?",
+        "Can I visit the hospital on Sunday?",
+        "What are your opening hours on Sunday?",
+        "Are you open Sunday?"
+      ],
+      "source_url": "https://www.apollohospitals.com/hospitals/apollo-specialty-hospitals-nellore",
+      "topic": "hours"
+    },
+    {
+      "language": "te",
+      "question": "హాస్పిటల్ టైమింగ్స్ ఏంటి?",
+      "answer": "ఎమర్జెన్సీ రోజూ ఇరవై నాలుగు గంటలు ఓపెన్ లో ఉంటుంది. ఓపీ, విజిటింగ్ టైమింగ్స్ కోసం హాస్పిటల్‌ని సంప్రదించండి.",
+      "aliases": [
+        "What are your opening hours?",
+        "what are your clinic hours",
+        "hospital timings",
+        "are you open on sunday",
+        "sunday open aa",
+        "is the hospital open today",
+        "what are the visiting hours",
+        "what are the opd timings",
+        "are you open today",
+        "what are your hours",
+        "హాస్పిటల్ ఎప్పుడు ఓపెన్ ఉంటుంది",
+        "ఆదివారం హాస్పిటల్ ఓపెన్ ఉంటుందా",
+        "మీ హాస్పిటల్ ఎప్పుడు ఓపెన్ ఉంటుంది",
+        "mee hospital eppudu open untundi",
+        "What is the OPD schedule?",
+        "Can I visit the hospital on Sunday?",
+        "What are your opening hours on Sunday?",
+        "Are you open Sunday?",
+        "ఆదివారం క్లినిక్ తెరిచి ఉంటుందా",
+        "ఆదివారం హాస్పిటల్ తెరిచి ఉంటుందా"
+      ],
+      "source_url": "https://www.apollohospitals.com/hospitals/apollo-specialty-hospitals-nellore",
+      "topic": "hours"
+    },
+    {
+      "language": "en",
+      "question": "What departments are available?",
+      "answer": "The Nellore hospital lists cardiology, orthopaedics, neurology, gastroenterology, nephrology, urology, paediatrics, and obstetrics and gynaecology among its specialties.",
+      "aliases": [
+        "tell me about your services",
+        "what are your services",
+        "what specialties do you have",
+        "which doctors are available",
+        "what departments do you have",
+        "list departments"
+      ],
+      "source_url": "https://www.apollohospitals.com/nellore",
+      "topic": "departments"
+    },
+    {
+      "language": "te",
+      "question": "హాస్పిటల్‌లో ఏ డిపార్ట్‌మెంట్లు ఉన్నాయి?",
+      "answer": "నెల్లూరు అపోలోలో కార్డియాలజీ, ఆర్థోపెడిక్స్, న్యూరాలజీ, గ్యాస్ట్రోఎంటరాలజీ ఉన్నాయి. పిల్లల వైద్యం, గైనకాలజీ కూడా ఉన్నాయి.",
+      "aliases": [
+        "What departments are available?",
+        "tell me about your services",
+        "what are your services",
+        "what specialties do you have",
+        "which doctors are available",
+        "what departments do you have",
+        "list departments",
+        "ఏ సేవలు ఉన్నాయి",
+        "ఏ డిపార్ట్‌మెంట్లు ఉన్నాయి",
+        "departments enti"
+      ],
+      "source_url": "https://www.apollohospitals.com/nellore",
+      "topic": "departments"
+    },
+    {
+      "language": "en",
+      "question": "Do you have cardiology?",
+      "answer": "Yes. Cardiology is listed at Apollo Nellore.",
+      "aliases": [
+        "is there a cardiologist",
+        "do you have a heart specialist",
+        "cardiology department",
+        "is cardiology available",
+        "do you have a cardiologist"
+      ],
+      "source_url": "https://www.apollohospitals.com/nellore",
+      "topic": "cardiology",
+      "follow_up": {
+        "topic": "appointments",
+        "question": "Would you like help with booking?"
+      }
+    },
+    {
+      "language": "te",
+      "question": "కార్డియాలజీ ఉందా?",
+      "answer": "అవును. నెల్లూరు అపోలోలో కార్డియాలజీ ఉంది.",
+      "aliases": [
+        "Do you have cardiology?",
+        "is there a cardiologist",
+        "do you have a heart specialist",
+        "cardiology department",
+        "is cardiology available",
+        "do you have a cardiologist",
+        "గుండె డాక్టర్ ఉన్నారా",
+        "cardiology unda"
+      ],
+      "source_url": "https://www.apollohospitals.com/nellore",
+      "topic": "cardiology",
+      "follow_up": {
+        "topic": "appointments",
+        "question": "అపాయింట్మెంట్ ఎలా బుక్ చేయాలో చెప్పనా?"
+      }
+    },
+    {
+      "language": "en",
+      "question": "Do you have paediatrics?",
+      "answer": "Yes. Apollo Nellore lists paediatrics among its departments.",
+      "aliases": [
+        "do you have pediatrics",
+        "do you have a child specialist",
+        "is a pediatrician available",
+        "paediatrics department",
+        "do you have pediatricians",
+        "Can I visit a pediatrician at Apollo in Nellore?",
+        "Can I see a pediatrician?",
+        "Is there a children?s department?"
+      ],
+      "source_url": "https://www.apollohospitals.com/nellore",
+      "topic": "paediatrics",
+      "follow_up": {
+        "topic": "appointments",
+        "question": "Would you like help with booking?"
+      }
+    },
+    {
+      "language": "te",
+      "question": "పిల్లల డాక్టర్ ఉన్నారా?",
+      "answer": "అవును. నెల్లూరు అపోలోలో పిల్లల వైద్యం ఉంది.",
+      "aliases": [
+        "Do you have paediatrics?",
+        "do you have pediatrics",
+        "do you have a child specialist",
+        "is a pediatrician available",
+        "paediatrics department",
+        "do you have pediatricians",
+        "పిల్లల వైద్యం ఉందా",
+        "pediatrician unnara",
+        "Can I visit a pediatrician at Apollo in Nellore?",
+        "Can I see a pediatrician?",
+        "Is there a children?s department?"
+      ],
+      "source_url": "https://www.apollohospitals.com/nellore",
+      "topic": "paediatrics",
+      "follow_up": {
+        "topic": "appointments",
+        "question": "అపాయింట్మెంట్ ఎలా బుక్ చేయాలో చెప్పనా?"
+      }
+    },
+    {
+      "language": "en",
+      "question": "Do you have orthopaedics?",
+      "answer": "Yes. Apollo Nellore lists orthopaedics among its specialties.",
+      "aliases": [
+        "do you have orthopedics",
+        "orthopaedics department",
+        "do you have an orthopedic doctor",
+        "is orthopedics available"
+      ],
+      "source_url": "https://www.apollohospitals.com/nellore",
+      "topic": "orthopaedics",
+      "follow_up": {
+        "topic": "appointments",
+        "question": "Would you like help with booking?"
+      }
+    },
+    {
+      "language": "te",
+      "question": "ఆర్థోపెడిక్స్ ఉందా?",
+      "answer": "అవును. నెల్లూరు అపోలోలో ఆర్థోపెడిక్స్ ఉంది.",
+      "aliases": [
+        "Do you have orthopaedics?",
+        "do you have orthopedics",
+        "orthopaedics department",
+        "do you have an orthopedic doctor",
+        "is orthopedics available",
+        "ఎముకల డాక్టర్ ఉన్నారా",
+        "orthopedics unda"
+      ],
+      "source_url": "https://www.apollohospitals.com/nellore",
+      "topic": "orthopaedics",
+      "follow_up": {
+        "topic": "appointments",
+        "question": "అపాయింట్మెంట్ ఎలా బుక్ చేయాలో చెప్పనా?"
+      }
+    },
+    {
+      "language": "en",
+      "question": "What should I bring for my hospital visit?",
+      "answer": "Bring identification and any previous reports, prescriptions, or medical records you have. If relevant, bring insurance details and a referral letter.",
+      "aliases": [
+        "what documents do i need",
+        "what should i bring",
+        "what documents should i carry",
+        "what do i bring to my appointment"
+      ],
+      "source_url": "https://www.apollohospitals.com/hospitals/apollo-specialty-hospitals-nellore",
+      "topic": "documents"
+    },
+    {
+      "language": "te",
+      "question": "హాస్పిటల్‌కి వచ్చేటప్పుడు ఏం తీసుకురావాలి?",
+      "answer": "ఐడీ ప్రూఫ్ తీసుకురండి. మీ దగ్గర పాత రిపోర్ట్స్, ప్రిస్క్రిప్షన్స్ ఉంటే అవీ తీసుకురండి. అవసరమైతే ఇన్సూరెన్స్ వివరాలు కూడా తీసుకురండి.",
+      "aliases": [
+        "What should I bring for my hospital visit?",
+        "what documents do i need",
+        "what should i bring",
+        "what documents should i carry",
+        "what do i bring to my appointment",
+        "ఏం తీసుకురావాలి",
+        "ఏ డాక్యుమెంట్లు కావాలి"
+      ],
+      "source_url": "https://www.apollohospitals.com/hospitals/apollo-specialty-hospitals-nellore",
+      "topic": "documents"
+    },
+    {
+      "language": "en",
+      "question": "How much will a consultation or treatment cost?",
+      "answer": "Please confirm the consultation fee with the hospital. Apollo’s patient care team can give a treatment estimate after consultation.",
+      "aliases": [
+        "what is the consultation fee",
+        "how much does a consultation cost",
+        "how much does treatment cost",
+        "what are your charges",
+        "what is the doctor consultation fee"
+      ],
+      "source_url": "https://www.apollohospitals.com/hospitals/apollo-specialty-hospitals-nellore",
+      "topic": "fees"
+    },
+    {
+      "language": "te",
+      "question": "కన్సల్టేషన్ ఫీజు ఎంత?",
+      "answer": "కన్సల్టేషన్ ఫీజు హాస్పిటల్‌లో కన్ఫర్మ్ చేసుకోండి. ట్రీట్‌మెంట్ ఖర్చు గురించి కన్సల్టేషన్ అయ్యాక హాస్పిటల్ టీమ్ చెప్తుంది.",
+      "aliases": [
+        "How much will a consultation or treatment cost?",
+        "what is the consultation fee",
+        "how much does a consultation cost",
+        "how much does treatment cost",
+        "what are your charges",
+        "what is the doctor consultation fee",
+        "డాక్టర్ ఫీజు ఎంత",
+        "ట్రీట్‌మెంట్ ఖర్చు ఎంత",
+        "consultation fee entha"
+      ],
+      "source_url": "https://www.apollohospitals.com/hospitals/apollo-specialty-hospitals-nellore",
+      "topic": "fees"
+    },
+    {
+      "language": "en",
+      "question": "Do I need a referral to see a specialist?",
+      "answer": "Apollo says you can book directly with a specialist without a local referral.",
+      "aliases": [
+        "do i need a referral",
+        "can i see a specialist without a referral",
+        "do i need a referral letter"
+      ],
+      "source_url": "https://www.apollohospitals.com/hospitals/apollo-specialty-hospitals-nellore",
+      "topic": "referral"
+    },
+    {
+      "language": "te",
+      "question": "స్పెషలిస్ట్‌ని కలవడానికి రెఫరల్ కావాలా?",
+      "answer": "అవసరం లేదు. అపోలోలో స్పెషలిస్ట్ అపాయింట్మెంట్ నేరుగా బుక్ చేసుకోవచ్చు.",
+      "aliases": [
+        "Do I need a referral to see a specialist?",
+        "do i need a referral",
+        "can i see a specialist without a referral",
+        "do i need a referral letter",
+        "రెఫరల్ కావాలా",
+        "referral kavala"
+      ],
+      "source_url": "https://www.apollohospitals.com/hospitals/apollo-specialty-hospitals-nellore",
+      "topic": "referral"
+    }
+  ]
+}

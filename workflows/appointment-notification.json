@@ -1,0 +1,185 @@
+{
+  "name": "VoiceDesk AI - Appointment Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "voicedesk-booking",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "09d77472-b3a2-4c8a-9d45-4f8d84027001",
+      "name": "Booking webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "09d77472-b3a2-4c8a-9d45-4f8d84027101"
+    },
+    {
+      "parameters": {
+        "jsCode": "const request = $input.first().json;\nconst event = request.body;\nconst headers = request.headers || {};\nconst isString = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;\nconst isIsoTime = (value) => typeof value === 'string' && /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(value);\nconst invalid = [{json: {valid: false, error: 'Invalid VoiceDesk appointment event.'}}];\nif (!event || event.event_type !== 'appointment.confirmed'\n    || !isString(event.event_id, 36) || !/^evt_[0-9a-f]{32}$/.test(event.event_id)\n    || headers['idempotency-key'] !== event.event_id\n    || !isString(event.booking_reference, 15) || !/^VD-[0-9A-F]{12}$/.test(event.booking_reference)\n    || !isString(event.service_name, 80) || !isString(event.business_name, 120)\n    || !isIsoTime(event.starts_at) || !isIsoTime(event.ends_at)\n    || !isString(event.timezone, 64)) {\n  return invalid;\n}\nconst starts = new Date(event.starts_at);\nconst ends = new Date(event.ends_at);\nif (!Number.isFinite(starts.valueOf()) || !Number.isFinite(ends.valueOf()) || ends <= starts) {\n  return invalid;\n}\nlet time;\ntry {\n  time = new Intl.DateTimeFormat('en-IN', {\n    dateStyle: 'medium', timeStyle: 'short', timeZone: event.timezone,\n  }).format(starts);\n} catch {\n  return invalid;\n}\nreturn [{json: {\n  valid: true,\n  event_id: event.event_id,\n  title: 'Appointment confirmed (' + event.booking_reference + ')',\n  message: 'Your ' + event.service_name + ' appointment at ' + event.business_name\n    + ' is confirmed for ' + time + ' (' + event.timezone + '). Reference: ' + event.booking_reference + '.',\n}}];"
+      },
+      "id": "09d77472-b3a2-4c8a-9d45-4f8d84027002",
+      "name": "Validate and compose notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        250,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "09d77472-b3a2-4c8a-9d45-4f8d84027102",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "09d77472-b3a2-4c8a-9d45-4f8d84027003",
+      "name": "Valid event?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        490,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/automation/receipts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ event_id: $json.event_id, title: $json.title, message: $json.message }) }}",
+        "options": {
+          "timeout": 4000
+        }
+      },
+      "id": "09d77472-b3a2-4c8a-9d45-4f8d84027004",
+      "name": "Save idempotent notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "09d77472-b3a2-4c8a-9d45-4f8d84027005",
+      "name": "Acknowledge notification",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        990,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ error: $json.error }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "09d77472-b3a2-4c8a-9d45-4f8d84027006",
+      "name": "Reject invalid event",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        740,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Booking webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate and compose notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and compose notification": {
+      "main": [
+        [
+          {
+            "node": "Valid event?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid event?": {
+      "main": [
+        [
+          {
+            "node": "Save idempotent notification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject invalid event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save idempotent notification": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  }
+}

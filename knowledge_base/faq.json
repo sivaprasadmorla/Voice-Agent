@@ -1,0 +1,14 @@
+[
+  {
+    "phrases": ["who are you", "are you a bot", "are you an ai"],
+    "answer": "I'm VoiceDesk AI, the AI receptionist for BrightSmile Dental Clinic."
+  },
+  {
+    "phrases": ["insurance", "insurance coverage"],
+    "answer": "Please ask our clinic staff to verify your insurance coverage before your visit."
+  },
+  {
+    "phrases": ["what should i bring", "documents", "first visit"],
+    "answer": "For your first visit, bring identification and any relevant dental records you already have."
+  }
+]

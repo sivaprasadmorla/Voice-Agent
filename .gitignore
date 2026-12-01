@@ -1,0 +1,47 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.credentials/
+credentials.json
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Python and frontend dependencies, caches, and build outputs
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+node_modules/
+/frontend/dist/
+*.log
+
+# Local tooling and runtime data
+.voicedesk-tools/
+.voicedesk-uv.zip
+models/
+audio/
+data/
+*.sqlite*
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Voice recordings and generated audio, with two documented test fixtures
+*.wav
+*.m4a
+*.mp3
+*.flac
+*.ogg
+*.opus
+*.webm
+!/sample_data/sunday.wav
+!/sample_data/telugu-sunday.wav

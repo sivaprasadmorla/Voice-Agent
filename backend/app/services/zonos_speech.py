@@ -1,0 +1,163 @@
+import logging
+import json
+import sys
+from array import array
+from base64 import b64encode
+from collections.abc import AsyncIterator
+from hashlib import sha256
+from itertools import groupby
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+import httpx
+
+from .audio import PcmWave, make_wave, read_wave
+from .errors import SpeechUnavailable, VoiceDeskError
+
+logger = logging.getLogger(__name__)
+WARM_DELIVERY = {
+    "texture.soft": 0.75,
+    "mood.valence": 1.0,
+    "delivery.conversational": 1.8,
+    "delivery.tempo": 0.55,
+    "expressive.expressive": 0.85,
+}
+
+
+def _pace_reply(wav: PcmWave) -> bytes:
+    samples = array("h", wav.pcm)
+    if sys.byteorder != "little":
+        samples.byteswap()
+
+    # Only shorten sustained quiet sections. Leave short gaps and word endings intact.
+    block = (wav.rate // 100) * wav.channels
+    blocks = range(0, len(samples), block)
+    quiet = (max(map(abs, samples[offset:offset + block])) < 110 for offset in blocks)
+    output = bytearray()
+    start = 0
+    for is_quiet, group in groupby(quiet):
+        end = min(len(samples), start + sum(1 for _ in group) * block)
+        if is_quiet and start == 0 and end - start > 8 * block:
+            output.extend(wav.pcm[(end - 8 * block) * 2:end * 2])
+        elif is_quiet and end == len(samples) and end - start > 10 * block:
+            output.extend(wav.pcm[start * 2:(start + 10 * block) * 2])
+        elif is_quiet and end - start > 40 * block:
+            edge = 14 * block
+            output.extend(wav.pcm[start * 2:(start + edge) * 2])
+            output.extend(wav.pcm[(end - edge) * 2:end * 2])
+        else:
+            output.extend(wav.pcm[start * 2:end * 2])
+        start = end
+    return make_wave(bytes(output), wav.rate, wav.channels)
+
+
+class ZonosTeluguSpeech:
+    def __init__(
+        self, embedding: Path, port: int, token: str, *, warm_delivery: bool = False, cache_dir: Path | None = None,
+    ):
+        self._embedding = embedding
+        self._url = f"http://127.0.0.1:{port}/v2/generate"
+        self._token = token
+        self._controls = WARM_DELIVERY if warm_delivery else {}
+        self._cache_dir = cache_dir
+
+    @property
+    def files_present(self) -> bool:
+        return self._embedding.is_file()
+
+    def _request_body(self, text: str, *, stream: bool) -> dict:
+        with self._embedding.open("rb") as source:
+            embedding = source.read(4097)
+        if not embedding.startswith(b"\x93NUMPY") or len(embedding) > 4096:
+            raise ValueError("Invalid local speaker embedding.")
+        return {
+            "text": text,
+            "language": "te",
+            "text_normalization": False,
+            "speaker_mode": "embedding",
+            "speaker_embedding_base64": b64encode(embedding).decode("ascii"),
+            "controls": self._controls,
+            "fade_out_ms": 45,
+            "format": "pcm" if stream else "wav",
+            "stream": stream,
+        }
+
+    def _cache_path(self, text: str) -> Path | None:
+        if self._cache_dir is None:
+            return None
+        payload = json.dumps(self._request_body(text, stream=False), sort_keys=True).encode("utf-8")
+        key = sha256(b"zonos-paced-wav-v1\0" + payload).hexdigest()
+        return self._cache_dir / f"{key}.wav"
+
+    def cached_wave(self, text: str) -> bytes | None:
+        try:
+            path = self._cache_path(text)
+            return path.read_bytes() if path is not None else None
+        except (OSError, ValueError):
+            return None
+
+    def cache_wave(self, text: str, *, parts: tuple[str, str] | None = None) -> None:
+        path = self._cache_path(text)
+        if path is None or path.is_file():
+            return
+        if parts is None:
+            audio = self._synthesize(text, timeout=90)
+        else:
+            for part in parts:
+                self.cache_wave(part)
+            first, second = (read_wave(self.synthesize(part)) for part in parts)
+            if (first.rate, first.channels) != (second.rate, second.channels):
+                raise SpeechUnavailable("The two audio clips use different formats.")
+            pause = bytes(round(first.rate * 0.18) * first.channels * 2)
+            audio = make_wave(first.pcm + pause + second.pcm, first.rate, first.channels)
+            read_wave(audio)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = None
+        try:
+            with NamedTemporaryFile(dir=path.parent, suffix=".tmp", delete=False) as file:
+                temporary = Path(file.name)
+                file.write(audio)
+            temporary.replace(path)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+
+    async def stream_pcm(self, text: str) -> AsyncIterator[bytes]:
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(35, connect=1.5), trust_env=False) as client:
+                async with client.stream(
+                    "POST", self._url, headers={"Authorization": f"Bearer {self._token}"},
+                    json=self._request_body(text, stream=True) | {"stream_decode": "prefix"},
+                ) as response:
+                    response.raise_for_status()
+                    if (response.headers.get("x-audio-sample-rate"), response.headers.get("x-audio-channels"),
+                            response.headers.get("x-audio-format")) != ("44100", "1", "float32"):
+                        raise ValueError("Unexpected streaming audio format.")
+                    async for chunk in response.aiter_bytes():
+                        yield chunk
+        except (httpx.HTTPError, OSError, ValueError) as exc:
+            logger.warning("event=zonos_stream_unavailable error=%s", type(exc).__name__)
+            raise SpeechUnavailable("The local Telugu audio stream was interrupted.") from exc
+
+    def synthesize(self, text: str) -> bytes:
+        cached = self.cached_wave(text)
+        if cached is not None:
+            return cached
+        return self._synthesize(text, timeout=35)
+
+    def _synthesize(self, text: str, *, timeout: float) -> bytes:
+        try:
+            response = httpx.post(
+                self._url,
+                headers={"Authorization": f"Bearer {self._token}"},
+                json=self._request_body(text, stream=False),
+                timeout=httpx.Timeout(timeout, connect=1.5),
+                trust_env=False,
+            )
+            response.raise_for_status()
+            return _pace_reply(read_wave(response.content, check_silence=True))
+        except httpx.HTTPStatusError as exc:
+            logger.warning("event=zonos_telugu_voice_unavailable status=%s", exc.response.status_code)
+        except (httpx.RequestError, OSError, ValueError, VoiceDeskError) as exc:
+            logger.warning("event=zonos_telugu_voice_unavailable error=%s", type(exc).__name__)
+        raise SpeechUnavailable("The local Telugu voice is unavailable. Check that the voice server is running.")

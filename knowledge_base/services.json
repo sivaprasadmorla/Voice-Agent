@@ -1,0 +1,5 @@
+[
+  {"id": "general-consultation", "name": "General consultation", "aliases": ["consultation", "consult"], "price": 500, "duration_minutes": 30},
+  {"id": "dental-cleaning", "name": "Dental cleaning", "aliases": ["cleaning", "scale and polish"], "price": 1500, "duration_minutes": 45},
+  {"id": "dental-checkup", "name": "Dental checkup", "aliases": ["checkup", "check up", "check-up", "dental exam"], "price": 800, "duration_minutes": 30}
+]
