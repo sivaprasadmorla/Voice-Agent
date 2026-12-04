@@ -21,6 +21,7 @@ class CallAnswer(BaseModel):
     source_url: HttpUrl | None = None
     topic: Topic | None = None
     follow_up: CallFollowUp | None = None
+    required_values: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]] = Field(default_factory=list, max_length=12)
 
 
 class CallAnswers(BaseModel):

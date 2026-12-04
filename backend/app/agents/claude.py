@@ -1,14 +1,23 @@
 import json
 import logging
 from enum import Enum
+from pathlib import Path
 
 from anthropic import Anthropic, APIError
 from pydantic import ValidationError
 
 from ..schemas.knowledge import CallAnswer
 from .intents import Intent, Route
+from .public_dialogue import PublicWording, ReplyMode
 
 logger = logging.getLogger(__name__)
+TELUGU_RECEPTIONIST_PROMPT = (Path(__file__).with_name("prompts") / "telugu_receptionist.txt").read_text(encoding="utf-8")
+PUBLIC_WORDING_SCHEMA = {
+    "type": "object",
+    "properties": {name: {"type": "string"} for name in ("topic", "answer", "follow_up")},
+    "required": ["topic", "answer", "follow_up"],
+    "additionalProperties": False,
+}
 
 SYSTEM_PROMPT = """Classify the latest customer message for a small-business receptionist.
 The customer may speak English, Telugu, or a mix of both. Classify the meaning and return the schema in either case.
@@ -51,6 +60,35 @@ class ClaudeClassifier:
     def __init__(self, client: Anthropic, model: str):
         self.client = client
         self.model = model
+
+    def compose_public_reply(
+        self, message: str, *, mode: ReplyMode, catalog: dict[str, CallAnswer], recent_topics: tuple[str, ...],
+        offered_topic: str | None, offer: bool,
+    ) -> PublicWording | None:
+        context = {
+            "mode": mode, "latest": message, "recent_topics": recent_topics, "offered_topic": offered_topic,
+            "catalog": {
+                key: {"question": item.question, "facts": item.answer, "required_values": item.required_values,
+                      "follow_up": item.follow_up.question if offer and item.follow_up else None}
+                for key, item in catalog.items()
+            },
+        }
+        thinking = {"thinking": {"type": "disabled"}} if self.model.startswith("claude-haiku-5-5") else {}
+        try:
+            response = self.client.messages.create(
+                model=self.model, max_tokens=512, system=TELUGU_RECEPTIONIST_PROMPT, timeout=5,
+                messages=[{"role": "user", "content": json.dumps(context, ensure_ascii=False)}],
+                output_config={"format": {"type": "json_schema", "schema": PUBLIC_WORDING_SCHEMA}},
+                **thinking,
+            )
+            blocks = [block.text for block in response.content if block.type == "text"]
+            if response.stop_reason != "end_turn" or len(blocks) != 1:
+                return None
+            wording = PublicWording.model_validate_json(blocks[0])
+            return wording if wording.valid_for(mode, catalog, offer=offer) else None
+        except (APIError, ValueError, AttributeError) as exc:
+            logger.warning("event=claude_public_wording_unavailable error=%s", type(exc).__name__)
+            return None
 
     def select_public_topic(
         self, message: str, *, topics: dict[str, CallAnswer], recent_topics: tuple[str, ...], offered_topic: str | None,

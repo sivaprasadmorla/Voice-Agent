@@ -86,6 +86,7 @@ class Receptionist:
             return json.loads((directory / f"{section}.json").read_text(encoding="utf-8"))
 
         self.business = Business.model_validate(load("business"))
+        self.pronunciations = telugu.load_pronunciations(directory, self.business.name, self.business.spoken_name_te)
         services = load("services")
         entries = [Service.model_validate(entry) for entry in services]
         self.services = {service.id or f"service_{i}": service for i, service in enumerate(entries, 1)}
@@ -104,22 +105,19 @@ class Receptionist:
         if self.business.public_information_only:
             return self.greeting
         if self.language == "te":
-            return (f"నమస్కారమండీ. ఇది {telugu.clinic_name(self.business.name)}. "
-                    "నేను ఈ క్లినిక్ ఏఐ రిసెప్షనిస్ట్‌ని. చెప్పండి, మీకు ఎలా సహాయం చేయగలను?")
+            return self.greeting
         return f"Thank you for calling {self.business.name}. I'm your AI receptionist. How can I help you today?"
 
     @property
     def greeting(self) -> str:
         if self.business.public_information_only:
-            name = self.business.spoken_name_te or telugu.clinic_name(self.business.name)
             return (
-                f"నమస్కారం. {name} గురించి పబ్లిక్ సమాచారం చెప్పగలను. మీకేం తెలుసుకోవాలి?"
+                f"నమస్కారం! {self.business.name} గురించి మీకు ఏం తెలుసుకోవాలి?"
                 if self.language == "te" else f"I'm VoiceDesk AI. I can share public information about {self.business.name}."
             )
         if self.language == "te":
             return (
-                f"నమస్కారం! నేను {telugu.clinic_name(self.business.name)} ఏఐ రిసెప్షనిస్ట్‌ని. "
-                "క్లినిక్ పనివేళలు, సేవలు లేదా అపాయింట్‌మెంట్ గురించి అడగండి."
+                f"నమస్కారం! ఇది {telugu.clinic_name(self.business.name)}. చెప్పండి, మీకు ఏం సహాయం కావాలి?"
             )
         return f"I'm VoiceDesk AI, the AI receptionist for {self.business.name}. Ask me about our hours or services."
 
@@ -181,18 +179,44 @@ class Receptionist:
         self, message: str, text: str, route: Route | None, session: ConversationSession | None, *, blocked: bool,
     ) -> Reply:
         fallback = route or Route(intent=Intent.UNSUPPORTED, keys=())
-        if blocked or fallback.intent == Intent.GREETING or self.knowledge is None:
-            if session is not None:
-                session.offered_topic = None
-            return self._render(fallback)
-
-        topics = self.knowledge.topics(self.language)
+        topics = self.knowledge.topics(self.language) if self.knowledge is not None else {}
         history = tuple(key for key in session.knowledge_topics if key in topics) if session else ()
         previous = history[0] if history else None
         offered = session.offered_topic if session and session.offered_topic in topics else None
+        eligible = (
+            not blocked and len(message) <= MAX_TEXT_LENGTH
+            and not re.search(r"\bmy name is\b|నా పేరు|\bnaa peru\b", text)
+        )
+        compose = getattr(self.classifier, "compose_public_reply", None) if eligible and self.language == "te" else None
 
-        def reply_with(answer: CallAnswer, *, offer: bool = True, source: Literal["knowledge", "claude"] = "knowledge") -> Reply:
+        def compose_reply(
+            mode: public_dialogue.ReplyMode, catalog: dict[str, CallAnswer], *, offer: bool = False,
+        ) -> public_dialogue.PublicWording | None:
+            if compose is None:
+                return None
+            return compose(message, mode=mode, catalog=catalog, recent_topics=history, offered_topic=offered, offer=offer)
+
+        def style_reply(reply: Reply, mode: public_dialogue.ReplyMode) -> Reply:
+            wording = compose_reply(mode, {})
+            return reply.model_copy(update={"message": wording.message, "source": "claude"}) if wording else reply
+
+        if blocked or fallback.intent == Intent.GREETING or self.knowledge is None:
+            if session is not None:
+                session.offered_topic = None
+            reply = self._render(fallback)
+            return style_reply(reply, "greeting") if fallback.intent == Intent.GREETING else reply
+
+        def reply_with(
+            answer: CallAnswer, *, offer: bool = True, source: Literal["knowledge", "claude"] = "knowledge",
+            wording: public_dialogue.PublicWording | None = None,
+        ) -> Reply:
             spoken, next_topic = public_dialogue.answer_message(answer, topics, offer=offer)
+            if wording is None and answer.topic is not None:
+                wording = compose_reply("answer", {answer.topic: answer}, offer=next_topic is not None)
+            if wording is not None:
+                spoken, source = (wording.message if next_topic else wording.answer), "claude"
+                if not wording.follow_up:
+                    next_topic = None
             if session is not None:
                 if answer.topic is not None:
                     session.knowledge_topics = (answer.topic, *(key for key in history if key != answer.topic))[:3]
@@ -208,16 +232,26 @@ class Receptionist:
                 session.offered_topic = None
             return self._render(fallback)
 
+        if re.search(r"\b(?:call (?:me|us) back|callback|return my call)\b|తిరిగి (?:ఫోన్|కాల్)|మళ్లీ ఫోన్ చేయ|malli (?:phone|call) chey", text):
+            if session is not None:
+                session.offered_topic = "contact" if "contact" in topics else None
+            if "contact" not in topics:
+                return self._render(Route(intent=Intent.ESCALATION, keys=()))
+            reply = Reply(intent=Intent.ESCALATION, message=public_dialogue.CALLBACK_CONTACT_OFFER[self.language], resolution="pending")
+            return style_reply(reply, "contact")
+
         question = text.strip(" .?!").replace("\u200c", "")
         short = " ".join(question.replace(",", " ").split())
         if short in public_dialogue.YES:
             if offered:
                 return reply_with(topics[offered])
-            return Reply(intent=Intent.UNSUPPORTED, message=public_dialogue.CLARIFICATION[self.language], resolution="unresolved")
+            reply = Reply(intent=Intent.UNSUPPORTED, message=public_dialogue.CLARIFICATION[self.language], resolution="unresolved")
+            return style_reply(reply, "clarification")
         if short in public_dialogue.NO or short in public_dialogue.THANKS:
             if session is not None:
                 session.offered_topic = None
-            return Reply(intent=Intent.FAQ, message=public_dialogue.ACKNOWLEDGEMENT[self.language])
+            reply = Reply(intent=Intent.FAQ, message=public_dialogue.ACKNOWLEDGEMENT[self.language])
+            return style_reply(reply, "acknowledgement")
         if short in public_dialogue.REPEAT and previous:
             return reply_with(topics[previous], offer=False)
         contextual = public_dialogue.contextual_topic(question, previous)
@@ -231,9 +265,12 @@ class Receptionist:
             answer = self.knowledge.answer(text, self.language)
             if answer is not None:
                 return reply_with(answer)
+        if compose is not None and topics:
+            wording = compose_reply("answer", topics, offer=True)
+            if wording is not None:
+                return reply_with(topics[wording.topic], wording=wording)
         select_topic = getattr(self.classifier, "select_public_topic", None)
-        if (select_topic is not None and topics and len(message) <= MAX_TEXT_LENGTH
-                and not re.search(r"\bmy name is\b|నా పేరు", text)):
+        if compose is None and select_topic is not None and topics and eligible:
             selected = select_topic(message, topics=topics, recent_topics=history, offered_topic=offered)
             if selected in topics:
                 return reply_with(topics[selected], source="claude")
@@ -298,7 +335,7 @@ class Receptionist:
             if self._matches_labels(text, self._faq_labels(entry)):
                 return Route(intent=Intent.FAQ, keys=(key,))
         if text.rstrip("!.?") in {"hello", "hi", "hey", "good morning", "good afternoon"} or (
-            in_telugu and text.rstrip("!.?") in telugu.PHRASES["greeting"]
+            in_telugu and text.rstrip("!.?") in (*telugu.PHRASES["greeting"], "namaskaram", "namaste")
         ):
             return Route(intent=Intent.GREETING, keys=())
         return None
@@ -335,7 +372,7 @@ class Receptionist:
         intent = route.intent
         if business.public_information_only and intent not in {Intent.EMERGENCY, Intent.MEDICAL, Intent.GREETING}:
             en = "Please check the hospital’s official website or contact the hospital for this information."
-            te = "ఆ వివరాలు హాస్పిటల్ వెబ్‌సైట్‌లో చూడండి. లేదా హాస్పిటల్‌ని నేరుగా సంప్రదించండి."
+            te = "ఆ వివరాలు నా దగ్గర లేవు. హాస్పిటల్ సిబ్బంది మీకు చెప్పగలరు."
             return Reply(intent=intent, message=te if self.language == "te" else en, resolution="unresolved")
         if intent == Intent.EMERGENCY:
             message = business.emergency_response
@@ -396,11 +433,11 @@ class Receptionist:
         if intent == Intent.HOURS:
             active = ", ".join(telugu.DAYS[day] for day in DAYS if day in business.working_days)
             if business.working_days == list(DAYS[:6]):
-                active = "సోమవారం నుంచి శనివారం దాకా"
+                active = "సోమవారం నుంచి శనివారం వరకు"
             closed = ", ".join(telugu.DAYS[day] for day in DAYS if day not in business.working_days)
             opening = telugu.clock_label(business.opens_at)
             closing = telugu.clock_label(business.closes_at)
-            message = f"{active}, {opening} నుంచి {closing} వరకు క్లినిక్ తెరిచి ఉంటుందండీ."
+            message = f"క్లినిక్ {active} {opening} నుంచి {closing} వరకు తెరిచి ఉంటుంది."
             return message + (f" {closed} క్లినిక్ మూసి ఉంటుంది." if closed else "")
         if intent == Intent.SERVICES:
             unit = "రూపాయలు" if business.currency == "INR" else business.price_unit
@@ -413,4 +450,4 @@ class Receptionist:
             return telugu.FAQ.get(answer, ((), answer))[1]
         if intent == Intent.GREETING:
             return self.greeting
-        return "మీరు అడిగింది నాకు సరిగ్గా అర్థం కాలేదండీ. క్లినిక్ వేళలు, సేవలు లేదా అపాయింట్‌మెంట్ గురించి అడగాలనుకుంటున్నారా?"
+        return "క్షమించండి, మీరు అడిగింది సరిగ్గా అర్థం కాలేదు. ఇంకోసారి చెప్పగలరా?"

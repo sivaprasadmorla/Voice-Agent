@@ -30,7 +30,7 @@ def main() -> None:
             index.replace(entries)
             print(f"Indexed {len(entries.answers)} answers.")
         if args.warm_replies:
-            from .agents.public_dialogue import ACKNOWLEDGEMENT, CLARIFICATION, answer_message
+            from .agents.public_dialogue import ACKNOWLEDGEMENT, CALLBACK_CONTACT_OFFER, CLARIFICATION, answer_message
             from .agents.tenglish import format_reply
             from .services.voice_pipeline import VoicePipeline
             from .services.zonos_speech import ZonosTeluguSpeech
@@ -43,21 +43,22 @@ def main() -> None:
             variants = {}
             for entry in entries:
                 message, offered = answer_message(entry, topics)
-                variants[(entry.answer, entry.question)] = None
+                variants[entry.answer] = None
                 if offered:
-                    variants[(message, entry.question)] = (entry.answer, entry.follow_up.question)
+                    variants[message] = (entry.answer, entry.follow_up.question)
             variants.update({
-                (pipeline.receptionist.phone_greeting, ""): None,
-                (ACKNOWLEDGEMENT["te"], ""): None,
-                (CLARIFICATION["te"], ""): None,
+                pipeline.receptionist.phone_greeting: None,
+                ACKNOWLEDGEMENT["te"]: None,
+                CALLBACK_CONTACT_OFFER["te"]: None,
+                CLARIFICATION["te"]: None,
             })
-            def prepare(message: str, question: str) -> str:
-                reply = format_reply(message, question=question, browser_delivery=True) if settings.reply_style == "tenglish" else message
+            def prepare(message: str) -> str:
+                reply = format_reply(message, browser_delivery=True) if settings.reply_style == "tenglish" else message
                 return pipeline.speech_text(reply)
 
-            for i, ((message, question), parts) in enumerate(variants.items(), start=1):
-                clips = tuple(prepare(part, question) for part in parts) if parts is not None else None
-                pipeline.tts.cache_wave(prepare(message, question), parts=clips)
+            for i, (message, parts) in enumerate(variants.items(), start=1):
+                clips = tuple(prepare(part) for part in parts) if parts is not None else None
+                pipeline.tts.cache_wave(prepare(message), parts=clips)
                 print(f"Ready {i}/{len(variants)} public replies.", flush=True)
     except (OSError, ValueError, RuntimeError, ImportError, SpeechUnavailable) as exc:
         parser.exit(1, f"Knowledge index setup failed: {exc}\n")

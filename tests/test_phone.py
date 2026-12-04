@@ -146,7 +146,7 @@ def test_callers_pick_a_language_and_keep_it_for_all_turns(tmp_path):
         assert [line.attrib["language"] for line in menu.findall("Say")] == ["en-US", "te-IN"]
         selection = urlsplit(menu.attrib["action"]).path
         hello = callback(client, selection, telugu_sid, digits="2")
-        assert "నమస్కారమండీ" in hello.findtext("Say")
+        assert "నమస్కారం!" in hello.findtext("Say")
         assert hello.find("Say").attrib["voice"] == settings.phone_telugu_voice
         assert hello.find("Gather").attrib["speechModel"] == "googlev2_short"
         step = gather_path(hello, "te-IN")
@@ -156,7 +156,7 @@ def test_callers_pick_a_language_and_keep_it_for_all_turns(tmp_path):
         step = gather_path(reply, "te-IN")
         reply = callback(client, step, telugu_sid, "ఆదివారం ఓపెన్ ఉంటుందా?")
         assert "ఆదివారం క్లినిక్ మూసి ఉంటుంది" in reply.findtext("Say")
-        assert "తొమ్మిది గంటల" in reply.findtext("Say")
+        assert "ఉదయం తొమ్మిది నుంచి సాయంత్రం ఆరు వరకు" in reply.findtext("Say")
         farewell = callback(client, gather_path(reply, "te-IN"), telugu_sid, "సరే బై.")
         assert farewell.find("Hangup") is not None and farewell.find("Say").attrib["language"] == "te-IN"
 
@@ -188,13 +188,13 @@ def test_signed_call_retrieves_current_public_answers_in_the_selected_language(t
         assert detail["turns"][1]["source"] == "knowledge"
 
         fallback = callback(phone, gather_path(reply, "te-IN"), sid, "విజయవాడలో వర్షం పడుతుందా?")
-        assert "అర్థం కాలేదండీ" in fallback.findtext("Say")
+        assert "ఇంకోసారి చెప్పగలరా?" in fallback.findtext("Say")
         urgent = callback(phone, gather_path(fallback, "te-IN"), sid, "ఊపిరి ఆడటం లేదు")
         assert "అత్యవసర సేవలను" in urgent.findtext("Say")
 
         dashboard.put("/admin/knowledge/answers", json={"answers": []}).raise_for_status()
         reply = callback(phone, gather_path(urgent, "te-IN"), sid, prompt)
-        assert "అర్థం కాలేదండీ" in reply.findtext("Say")
+        assert "ఇంకోసారి చెప్పగలరా?" in reply.findtext("Say")
 
 
 def test_optional_telugu_provider_plays_wav_and_falls_back_when_unavailable(tmp_path, monkeypatch):
@@ -218,7 +218,7 @@ def test_optional_telugu_provider_plays_wav_and_falls_back_when_unavailable(tmp_
         greeting = callback(client, INCOMING, sid)
         assert requests[0]["language_code"] == "te-IN"
         assert requests[0]["speaker"] == settings.sarvam_telugu_speaker
-        assert "నమస్కారమండీ" in requests[0]["text"]
+        assert "నమస్కారం!" in requests[0]["text"]
         assert client.get(urlsplit(greeting.findtext("Play")).path).content == audio
         reply = callback(client, gather_path(greeting, "te-IN"), sid, "ఆదివారం ఓపెన్ ఉంటుందా?")
         assert "ఆదివారం క్లినిక్ మూసి ఉంటుంది" in reply.findtext("Say")
@@ -265,10 +265,10 @@ def test_tenglish_answers_both_languages_through_google_achernar(tmp_path, monke
     sid = "CA" + "9" * 32
     with TestClient(create_app(settings)) as client:
         response = callback(client, INCOMING, sid)
-        assert "హెల్ప్" in requests[-1]["input"]["text"]
+        assert "చెప్పండి, మీకు ఏం సహాయం కావాలి?" in requests[-1]["input"]["text"]
         for question in ("Is the clinic open on Sunday?", "ఆదివారం క్లినిక్ ఓపెన్ ఉంటుందా?"):
             response = callback(client, gather_path(response, "multi"), sid, question)
-            assert requests[-1]["input"]["text"].startswith("సండే మా క్లినిక్ క్లోజ్ లో ఉంటుంది.")
-            assert "ఓపెన్ లో ఉంటుంది, సోమవారం నుంచి శనివారం వరకు. టైమింగ్స్" in requests[-1]["input"]["text"]
+            assert "ఆదివారం క్లినిక్ మూసి ఉంటుంది." in requests[-1]["input"]["text"]
+            assert "ఉదయం తొమ్మిది నుంచి సాయంత్రం ఆరు వరకు తెరిచి ఉంటుంది" in requests[-1]["input"]["text"]
             assert requests[-1]["voice"] == {"name": "te-IN-Chirp3-HD-Achernar", "languageCode": "te-IN"}
             assert client.get(urlsplit(response.findtext("Play")).path).content == audio

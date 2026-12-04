@@ -130,7 +130,8 @@ def voice_routes(
 
     @router.post("/synthesize", responses={200: {"content": {"audio/wav": {}}}}, response_class=Response)
     def synthesize(payload: TextInput, language: str | None = None) -> Response:
-        return Response(select(language).tts.synthesize(payload.text), media_type="audio/wav")
+        target = select(language)
+        return Response(target.tts.synthesize(target.speech_text(payload.text)), media_type="audio/wav")
 
     @router.post("/reply-audio")
     async def reply_audio(payload: ReplyAudioInput, language: str, stream: bool = False) -> Response:
@@ -167,14 +168,18 @@ def voice_routes(
     @router.post("/chat")
     def chat(payload: ConversationInput, session_id: SessionHeader = None, language: str | None = None) -> TurnResponse:
         if language == "auto":
-            require_automatic()
+            if not {"en", "te"}.issubset(browser):
+                raise HTTPException(422, "Automatic text routing requires English and Telugu.")
             previous = automatic_sessions.get(session_id).last_language if session_id else None
             chosen = browser[reply_language(payload.text, previous=previous or pipeline.receptionist.language)]
             return serialize_turn(reply_with(chosen).text(
                 payload.text, speak=payload.speak, session_id=session_id, session_store=automatic_sessions,
             ))
         selected = select(language)
-        return serialize_turn(reply_with(selected).text(
+        target = reply_with(selected)
+        if language is None and "te" in browser and reply_language(payload.text) == "te":
+            target = browser["te"]
+        return serialize_turn(target.text(
             payload.text, speak=payload.speak, session_id=session_id, session_store=selected.receptionist.sessions,
         ))
 

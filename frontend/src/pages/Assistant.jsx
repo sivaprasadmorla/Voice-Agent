@@ -117,6 +117,7 @@ export default function Assistant({ active, health, muted, setMuted, onTurn }) {
       onTurn()
       const voice = runtime?.browser_languages?.[turn.language] || models
       if (mutedRef.current || !voice?.piper_files_present) {
+        if (!mutedRef.current && turn.language === 'te') setError(strings.teluguVoiceUnavailable)
         setStatus('idle')
         return
       }

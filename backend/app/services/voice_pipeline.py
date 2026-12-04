@@ -7,8 +7,8 @@ from typing import Protocol
 
 from ..agents.appointment_dialogue import AppointmentDialogue
 from ..agents.intents import Intent
-from ..agents.telugu import clinic_name, for_speech
-from ..agents.tenglish import BROWSER_GREETING, FALLBACK, GREETING, format_reply
+from ..agents.telugu import for_speech
+from ..agents.tenglish import FALLBACK, format_reply
 from ..agents.receptionist import Receptionist, Reply
 from ..agents.sessions import SessionStore
 from ..config import Settings
@@ -115,6 +115,7 @@ class VoicePipeline:
             return ZonosTeluguSpeech(
                 settings.telugu_clone_embedding, settings.zonos_port, settings.zonos_token,
                 warm_delivery=settings.zonos_warm_delivery,
+                speech_rate=settings.telugu_speech_rate, sentence_pause_ms=settings.telugu_sentence_pause_ms,
                 cache_dir=settings.database_path.with_suffix(".speech"),
             )
         local: Synthesizer = TextToSpeech(settings)
@@ -151,7 +152,6 @@ class VoicePipeline:
         voice_settings = replace(
             settings, language=language,
             whisper_model="telugu-small" if language == "te" else "tiny.en",
-            piper_voice=settings.telugu_piper_voice if language == "te" else "en_US-hifi_tts_92-medium",
         )
         localized_bookings = BookingService(
             bookings.database, receptionist.business, receptionist.services, clock=bookings.clock,
@@ -181,8 +181,6 @@ class VoicePipeline:
         started = perf_counter()
         current, session_id = self.start_session(refresh_knowledge=True)
         greeting = current.phone_greeting
-        if self.reply_style == "tenglish" and not current.business.public_information_only:
-            greeting = GREETING.format(business=clinic_name(current.business.name))
         if self.activity is not None:
             turn = Turn("", Reply(intent=Intent.GREETING, message=greeting))
             self.activity.record(session_id, "phone", turn, round((perf_counter() - started) * 1000), None, None)
@@ -194,10 +192,7 @@ class VoicePipeline:
     def speech_text(self, reply: str) -> str:
         if self.receptionist.language != "te":
             return reply
-        spoken = for_speech(reply)
-        if self.reply_style == "tenglish":
-            spoken = spoken.replace("అపాయింట్‌మెంట్", "అపాయింట్మెంట్")
-        return spoken
+        return for_speech(reply, self.receptionist.pronunciations)
 
     def _respond(
         self, text: str, speak: bool, session_id: str | None, mode: str, started: float,
@@ -205,14 +200,9 @@ class VoicePipeline:
     ) -> Turn:
         receptionist = self.receptionist
         reply = receptionist.reply(text, session_id=session_id, session_store=session_store)
-        if self.reply_style == "tenglish" and receptionist.language == "te":
-            if reply.intent == Intent.GREETING and not receptionist.business.public_information_only:
-                greeting = GREETING if mode == "phone" else BROWSER_GREETING
-                message = greeting.format(business=clinic_name(receptionist.business.name))
-            else:
-                message = format_reply(
-                    reply.message, question=text, browser_delivery=mode != "phone",
-                )
+        if (self.reply_style == "tenglish" and receptionist.language == "te"
+                and not (receptionist.business.public_information_only and reply.source == "claude")):
+            message = format_reply(reply.message, browser_delivery=mode != "phone")
             if message != reply.message:
                 updates = {"message": message}
                 if message == FALLBACK:

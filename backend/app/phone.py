@@ -4,6 +4,7 @@ from asyncio import Lock, timeout
 from collections import OrderedDict
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
+from functools import partial
 from secrets import token_urlsafe
 from time import monotonic
 from urllib.parse import parse_qsl
@@ -16,8 +17,6 @@ from twilio.request_validator import RequestValidator
 from twilio.twiml.voice_response import VoiceResponse
 
 from .agents.language import reply_language
-from .agents.telugu import for_speech
-from .agents.tenglish import format_reply
 from .config import MAX_TEXT_LENGTH, Settings
 from .services.errors import SpeechUnavailable, VoiceDeskError
 from .services.google_speech import GoogleTeluguSpeech
@@ -40,7 +39,7 @@ CALL_PROMPTS = {
     "te": {
         "goodbyes": {"బై", "సరే బై", "ఇంకేమీ లేదు", "ఇంకేం లేదు", "ఇంతేనండి", "అంతేనండి", "ఉంటానండి"},
         "farewell": "ఫోన్ చేసినందుకు ధన్యవాదాలండీ. నమస్కారం.",
-        "silence": "మీ మాట వినిపించలేదండీ. మరోసారి చెబుతారా?",
+        "silence": "క్షమించండి, చివరి మాట సరిగ్గా వినిపించలేదు. ఇంకోసారి చెప్పగలరా?",
         "repeat": "ఒక్కసారి నెమ్మదిగా, క్లుప్తంగా చెబుతారా?",
         "ended": "కాల్ కొనసాగించలేకపోతున్నానండీ. దయచేసి మళ్లీ ఫోన్ చేయండి. నమస్కారం.",
     },
@@ -142,8 +141,7 @@ def create_app(settings: Settings | None = None, pipeline: VoicePipeline | None 
     ) -> str:
         response = VoiceResponse()
         audio = None
-        delivery = format_reply(message) if tenglish and language == "te" else message
-        spoken = for_speech(delivery) if language == "te" else message
+        spoken = pipelines[language].speech_text(message)
         if language == "te" and native_telugu is not None and speech_budget > 0:
             try:
                 async with timeout(min(speech_budget, 3.8)):
@@ -154,9 +152,11 @@ def create_app(settings: Settings | None = None, pipeline: VoicePipeline | None 
             telugu = pipelines[language]
             if isinstance(telugu.tts, ZonosTeluguSpeech):
                 try:
-                    speech_text = telugu.speech_text(delivery)
-                    audio = await run_in_threadpool(telugu.tts.cached_wave, speech_text)
-                except VoiceDeskError as exc:
+                    budget = min(4.0, speech_budget)
+                    async with timeout(budget):
+                        render = partial(telugu.tts.synthesize, spoken, timeout=budget)
+                        audio = await to_thread.run_sync(render, abandon_on_cancel=True)
+                except (VoiceDeskError, TimeoutError) as exc:
                     logger.warning("event=phone_telugu_voice_fallback reason=%s", type(exc).__name__)
         elif language == "en":
             if greeting_audio is not None and message == greeting_audio[0]:

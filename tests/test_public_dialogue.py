@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from backend.app.agents.receptionist import Receptionist
+from backend.app.agents.public_dialogue import PublicWording
 from backend.app.schemas.knowledge import CallAnswers
 
 
@@ -53,3 +54,45 @@ def test_ambiguous_followup_uses_llm_for_topic_selection_and_keeps_approved_text
     assert answer.message.startswith(PublishedAnswers().topics("en")["appointments"].answer)
     assert answer.message.endswith("Would you like to know what to bring?")
     assert "identification" in receptionist.reply("Yes", session_id=session_id).message
+
+
+def test_telugu_callback_offer_uses_published_contact_details():
+    receptionist = Receptionist(PROFILE, language="te", knowledge=PublishedAnswers())
+    session_id = receptionist.sessions.create()
+    reply = receptionist.reply("తిరిగి ఫోన్ చేయగలరా?", session_id=session_id)
+    assert reply.message.count("?") == 1
+    assert "సిబ్బంది చెప్పగలరు" in reply.message and "ఫోన్ నంబర్ చెప్పనా?" in reply.message
+    assert "0861 666 7333" in receptionist.reply("చెప్పండి", session_id=session_id).message
+
+
+def test_connected_model_writes_telugu_and_controls_follow_up():
+    context = []
+
+    class Writer:
+        def compose_public_reply(self, text, *, mode, catalog, recent_topics, offered_topic, offer):
+            context.append((mode, tuple(catalog), recent_topics, offered_topic))
+            if mode == "answer" and "location" in catalog:
+                return PublicWording(topic="location", answer="ముత్తుకూరు రోడ్డులో ఉంది.", follow_up="ఫోన్ నంబర్ కావాలా?")
+            if mode == "answer" and "contact" in catalog:
+                return PublicWording(topic="contact", answer="నంబర్ 0861 666 7333 అండి.", follow_up="")
+            return None
+
+    receptionist = Receptionist(PROFILE, Writer(), language="te", knowledge=PublishedAnswers())
+    sid = receptionist.sessions.create()
+    first = receptionist.reply("Hospital ekkada undi?", session_id=sid)
+    assert first.message == "ముత్తుకూరు రోడ్డులో ఉంది. ఫోన్ నంబర్ కావాలా?" and first.source == "claude"
+    next_reply = receptionist.reply("Cheppandi", session_id=sid)
+    assert next_reply.message == "నంబర్ 0861 666 7333 అండి." and next_reply.source == "claude"
+    assert context == [("answer", ("location",), (), None), ("answer", ("contact",), ("location",), "contact")]
+    receptionist.reply("నా పేరు లావణ్య", session_id=sid)
+    assert len(context) == 2
+
+
+def test_generated_telugu_reply_preserves_published_numbers_and_required_details():
+    topics = PublishedAnswers().topics("te")
+    phone = PublicWording(topic="contact", answer="0861 666 7333 నంబర్‌కి ఫోన్ చేయండి.", follow_up="")
+    assert phone.valid_for("answer", topics, offer=False)
+    assert not phone.model_copy(update={"answer": "0861 666 7334 నంబర్‌కి ఫోన్ చేయండి."}).valid_for("answer", topics, offer=False)
+    assert not phone.model_copy(update={"follow_up": "మరేదైనా కావాలా?"}).valid_for("answer", topics, offer=True)
+    location = PublicWording(topic="location", answer="హాస్పిటల్ నెల్లూరులో ఉంది.", follow_up="")
+    assert not location.valid_for("answer", topics, offer=False)

@@ -11,6 +11,7 @@ export const assistantStrings = {
   you: 'You', message: 'Message', placeholder: 'Type a message…', send: 'Send message',
   prompts: ['Where are you located?', 'Is emergency care available on Sunday?', 'How do I book an appointment?'],
   audioError: 'The audio could not play. The reply is available in the transcript.',
+  teluguVoiceUnavailable: 'A Telugu voice is unavailable. You can read the reply in the transcript.',
   expired: 'This session expired. Start a new session to continue.',
   micDenied: 'Microphone access was denied. Allow it in your browser settings or type a message.',
   micFailed: 'The microphone is unavailable. Type a message to continue.',

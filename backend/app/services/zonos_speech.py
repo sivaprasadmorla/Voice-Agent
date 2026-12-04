@@ -20,10 +20,8 @@ WARM_DELIVERY = {
     "texture.soft": 0.75,
     "mood.valence": 1.0,
     "delivery.conversational": 1.8,
-    "delivery.tempo": 0.55,
     "expressive.expressive": 0.85,
 }
-WARM_SPEECH_TEMPO = 0.80
 
 
 def _pace_reply(wav: PcmWave) -> bytes:
@@ -31,7 +29,7 @@ def _pace_reply(wav: PcmWave) -> bytes:
     if sys.byteorder != "little":
         samples.byteswap()
 
-    # Only shorten sustained quiet sections. Leave short gaps and word endings intact.
+    # Limit silence at the edges while preserving the model's pauses inside the reply.
     block = (wav.rate // 100) * wav.channels
     blocks = range(0, len(samples), block)
     quiet = (max(map(abs, samples[offset:offset + block])) < 110 for offset in blocks)
@@ -43,10 +41,6 @@ def _pace_reply(wav: PcmWave) -> bytes:
             output.extend(wav.pcm[(end - 8 * block) * 2:end * 2])
         elif is_quiet and end == len(samples) and end - start > 10 * block:
             output.extend(wav.pcm[start * 2:(start + 10 * block) * 2])
-        elif is_quiet and end - start > 40 * block:
-            edge = 14 * block
-            output.extend(wav.pcm[start * 2:(start + edge) * 2])
-            output.extend(wav.pcm[(end - edge) * 2:end * 2])
         else:
             output.extend(wav.pcm[start * 2:end * 2])
         start = end
@@ -55,18 +49,24 @@ def _pace_reply(wav: PcmWave) -> bytes:
 
 class ZonosTeluguSpeech:
     def __init__(
-        self, embedding: Path, port: int, token: str, *, warm_delivery: bool = False, cache_dir: Path | None = None,
+        self, embedding: Path, port: int, token: str, *, warm_delivery: bool = False,
+        speech_rate: float = 1.0, sentence_pause_ms: int = 300, cache_dir: Path | None = None,
     ):
         self._embedding = embedding
         self._url = f"http://127.0.0.1:{port}/v2/generate"
         self._token = token
         self._controls = WARM_DELIVERY if warm_delivery else {}
-        self._warm_delivery = warm_delivery
+        self._speech_rate = speech_rate
+        self._sentence_pause_ms = sentence_pause_ms
         self._cache_dir = cache_dir
 
     @property
     def files_present(self) -> bool:
         return self._embedding.is_file()
+
+    @property
+    def voice_id(self) -> str:
+        return self._embedding.name.removesuffix(".npy").removesuffix(".embedding")
 
     def _request_body(self, text: str, *, stream: bool) -> dict:
         with self._embedding.open("rb") as source:
@@ -89,7 +89,7 @@ class ZonosTeluguSpeech:
         if self._cache_dir is None:
             return None
         payload = json.dumps(self._request_body(text, stream=False), sort_keys=True).encode("utf-8")
-        key = sha256(b"zonos-paced-wav-v1\0" + payload).hexdigest()
+        key = sha256(f"zonos-paced-wav-v2:{self._sentence_pause_ms}\0".encode() + payload).hexdigest()
         return self._cache_dir / f"{key}.wav"
 
     def _cached_source_wave(self, text: str) -> bytes | None:
@@ -100,10 +100,10 @@ class ZonosTeluguSpeech:
             return None
 
     def _delivery_wave(self, audio: bytes) -> bytes:
-        if not self._warm_delivery:
+        if self._speech_rate == 1.0:
             return audio
         raw = read_wave(audio)
-        tempo = SpeechTempo(raw.rate, raw.channels, "s16", WARM_SPEECH_TEMPO)
+        tempo = SpeechTempo(raw.rate, raw.channels, "s16", self._speech_rate)
         slowed = b"".join((*tempo.feed(raw.pcm), *tempo.finish()))
         return make_wave(slowed, raw.rate, raw.channels) if slowed else audio
 
@@ -123,7 +123,7 @@ class ZonosTeluguSpeech:
             first, second = (read_wave(self._cached_source_wave(part) or self._synthesize(part, timeout=90)) for part in parts)
             if (first.rate, first.channels) != (second.rate, second.channels):
                 raise SpeechUnavailable("The two audio clips use different formats.")
-            pause = bytes(round(first.rate * 0.30) * first.channels * 2)
+            pause = bytes(round(first.rate * self._sentence_pause_ms / 1000) * first.channels * 2)
             audio = make_wave(first.pcm + pause + second.pcm, first.rate, first.channels)
             read_wave(audio)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -148,8 +148,8 @@ class ZonosTeluguSpeech:
                     if (response.headers.get("x-audio-sample-rate"), response.headers.get("x-audio-channels"),
                             response.headers.get("x-audio-format")) != ("44100", "1", "float32"):
                         raise ValueError("Unexpected streaming audio format.")
-                    if self._warm_delivery:
-                        tempo = SpeechTempo(44100, 1, "flt", WARM_SPEECH_TEMPO)
+                    if self._speech_rate != 1.0:
+                        tempo = SpeechTempo(44100, 1, "flt", self._speech_rate)
                         async for chunk in response.aiter_bytes():
                             for paced in tempo.feed(chunk):
                                 yield paced
@@ -160,13 +160,13 @@ class ZonosTeluguSpeech:
                             yield chunk
         except (httpx.HTTPError, OSError, ValueError) as exc:
             logger.warning("event=zonos_stream_unavailable error=%s", type(exc).__name__)
-            raise SpeechUnavailable("The local Telugu audio stream was interrupted.") from exc
+            raise SpeechUnavailable("Local Telugu audio is unavailable. Check the ZONOS3 server or read the reply as text.") from exc
 
-    def synthesize(self, text: str) -> bytes:
+    def synthesize(self, text: str, *, timeout: float = 35) -> bytes:
         cached = self.cached_wave(text)
         if cached is not None:
             return cached
-        return self._delivery_wave(self._synthesize(text, timeout=35))
+        return self._delivery_wave(self._synthesize(text, timeout=timeout))
 
     def _synthesize(self, text: str, *, timeout: float) -> bytes:
         try:

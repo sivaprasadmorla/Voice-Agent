@@ -26,18 +26,19 @@ def download(settings: Settings) -> None:
             output_dir=str(settings.whisper_path), cache_dir=str(settings.models_dir / "cache"),
         )
     voice_dir = settings.piper_path.parent
+    voice_id = settings.piper_voice_id
     if not TextToSpeech(settings).files_present:
         voice_dir.mkdir(parents=True, exist_ok=True)
         subprocess.run(
-            [sys.executable, "-m", "piper.download_voices", "--download-dir", str(voice_dir), settings.piper_voice],
+            [sys.executable, "-m", "piper.download_voices", "--download-dir", str(voice_dir), voice_id],
             check=True,
         )
         if not TextToSpeech(settings).files_present:
             raise RuntimeError("Piper did not produce the expected model and configuration files.")
-    if settings.piper_voice in MODEL_CARDS:
-        card = voice_dir / f"{settings.piper_voice}.MODEL_CARD"
+    if voice_id in MODEL_CARDS:
+        card = voice_dir / f"{voice_id}.MODEL_CARD"
         if not card.is_file():
-            url = "https://huggingface.co/rhasspy/piper-voices/resolve/main/" + MODEL_CARDS[settings.piper_voice]
+            url = "https://huggingface.co/rhasspy/piper-voices/resolve/main/" + MODEL_CARDS[voice_id]
             with urlopen(url, timeout=30) as response:
                 card.write_bytes(response.read())
 

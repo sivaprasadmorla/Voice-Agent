@@ -1,5 +1,7 @@
 import re
+import json
 from datetime import date, time
+from pathlib import Path
 
 DIGITS = str.maketrans("౦౧౨౩౪౫౬౭౮౯", "0123456789")
 DAYS = {
@@ -13,6 +15,8 @@ SMALL_NUMBERS = (
 )
 TENS = ("", "", "ఇరవై", "ముప్పై", "నలభై", "యాభై", "అరవై", "డెబ్బై", "ఎనభై", "తొంభై")
 HEX_LETTERS = dict(zip("ABCDEF", ("ఏ", "బీ", "సీ", "డీ", "ఈ", "ఎఫ్")))
+CLOCK = re.compile(r"(ఉదయం|మధ్యాహ్నం|సాయంత్రం|రాత్రి) ([0-9]{1,2})(?::([0-9]{2}))?(కి|కు)?(?: (నుంచి|వరకు))?(?=[\s.,!?]|$)")
+PHONE = re.compile(r"(?<![a-zA-Z0-9_.,])\+?[0-9]{2,15}(?:[ -][0-9]{2,})*(?![a-zA-Z0-9_]|[.,][0-9])")
 SERVICES = {
     "General consultation": ("సాధారణ కన్సల్టేషన్", "సంప్రదింపు", "కన్సల్టేషన్", "కన్సల్టేషన్‌కు"),
     "Dental cleaning": ("పళ్లు శుభ్రం చేయడం", "దంతాల శుభ్రపరచడం", "దంతాల శుభ్రత", "దంతాల క్లీనింగ్", "పళ్ళు శుభ్రం", "పళ్లు శుభ్రం", "క్లీనింగ్"),
@@ -87,14 +91,30 @@ def number_words(value: int) -> str:
         thousands, rest = divmod(value, 1000)
         prefix = "వెయ్యి" if thousands == 1 else f"{number_words(thousands)} {'వేల' if rest else 'వేలు'}"
         return f"{prefix} {number_words(rest)}" if rest else prefix
-    return str(value)
+    divisor, singular, plural = (10000000, "కోటి", "కోట్లు") if value >= 10000000 else (100000, "లక్ష", "లక్షలు")
+    groups, rest = divmod(value, divisor)
+    prefix = singular if groups == 1 else f"{number_words(groups)} {plural}"
+    return f"{prefix} {number_words(rest)}" if rest else prefix
 
 
 def spoken_date(value: date) -> str:
     return f"{MONTHS[value.month - 1]} {number_words(value.day)}"
 
 
-def for_speech(message: str) -> str:
+def load_pronunciations(directory: Path, business_name: str, spoken_name: str | None) -> dict[str, str]:
+    pronunciations = {business_name: spoken_name} if spoken_name else {}
+    path = directory / "pronunciations.te.json"
+    if path.is_file():
+        overrides = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(overrides, dict) or any(
+            not isinstance(value, str) or not key.strip() or not has_telugu(value) for key, value in overrides.items()
+        ):
+            raise ValueError("pronunciations.te.json must map written terms to Telugu-script pronunciations.")
+        pronunciations.update(overrides)
+    return pronunciations
+
+
+def for_speech(message: str, pronunciations: dict[str, str] | None = None) -> str:
     def reference(match: re.Match) -> str:
         letters = (SMALL_NUMBERS[int(char)] if char.isdigit() else HEX_LETTERS[char] for char in match[1])
         return "వీ డీ, " + ", ".join(letters)
@@ -106,16 +126,54 @@ def for_speech(message: str) -> str:
             ending = "నిమిషాలకు" if at else "నిమిషాల" if range_word else "నిమిషాలు"
             label = f"{period} {number_words(hour)} గంటల {number_words(minute)} {ending}"
         else:
-            ending = "గంటలకు" if at else "గంటల" if range_word else "గంటలు"
-            label = f"{period} {number_words(hour)} {ending}"
+            ending = " గంటలకు" if at else "" if range_word else " గంటలు"
+            label = f"{period} {number_words(hour)}{ending}"
         return label + (f" {range_word}" if range_word else "")
 
     def quantity(match: re.Match) -> str:
-        words = number_words(int(match[1].replace(",", "")))
+        integral, _, fraction = match[1].replace(",", "").partition(".")
+        words = number_words(int(integral))
         words = re.sub(r"(వంద|వే)లు$", r"\1ల", words)
-        return f"{words} {match[2]}"
+        unit = match[2] if match.lastindex == 2 else "రూపాయలు"
+        paise = f" {number_words(int(fraction.ljust(2, '0')))} పైసలు" if fraction and int(fraction) else ""
+        return f"{words} {unit}{paise}"
 
+    def calendar_date(match: re.Match) -> str:
+        try:
+            day = date.fromisoformat(match[0])
+        except ValueError:
+            return match[0]
+        return f"{spoken_date(day)}, {number_words(day.year)}"
+
+    def named_date(match: re.Match) -> str:
+        month, day, year, suffix = match.groups()
+        if not 1 <= int(day) <= 31:
+            return match[0]
+        prefix = f"{number_words(int(year))} " if year else ""
+        return f"{prefix}{month} {number_words(int(day))} {'తేదీన' if suffix else 'తేదీ'}"
+
+    def phone(match: re.Match) -> str:
+        value = match[0]
+        digits = re.sub(r"[^0-9]", "", value)
+        if not 10 <= len(digits) <= 15:
+            return value
+        groups = re.findall(r"[0-9]+", value)
+        if len(groups) == 1:
+            groups = [digits[:-6], digits[-6:-3], digits[-3:]]
+        spoken = ", ".join(" ".join(SMALL_NUMBERS[int(digit)] for digit in group) for group in groups)
+        return ("ప్లస్ " if value.startswith("+") else "") + spoken
+
+    if pronunciations:
+        words = {key.casefold(): value for key, value in pronunciations.items()}
+        terms = "|".join(re.escape(key) for key in sorted(words, key=len, reverse=True))
+        message = re.sub(r"(?<![a-z0-9])(?:" + terms + r")(?![a-z0-9])",
+                         lambda match: words[match[0].casefold()], message, flags=re.I)
+
+    message = message.translate(DIGITS)
     message = re.sub(r"\bVD-([0-9A-F]{12})\b", reference, message)
-    message = re.sub(r"(ఉదయం|మధ్యాహ్నం|సాయంత్రం|రాత్రి) ([0-9]{1,2})(?::([0-9]{2}))?(కి)?(?: (నుంచి|వరకు))?(?=[\s.,!?]|$)",
-                     clock, message)
-    return re.sub(r"(?<![\d,])([0-9][0-9,]*) (రూపాయలు|నిమిషాలు)", quantity, message)
+    message = re.sub(r"(?<![0-9])[0-9]{4}-[0-9]{2}-[0-9]{2}(?![0-9])", calendar_date, message)
+    message = re.sub(r"(" + "|".join(MONTHS) + r") ([0-9]{1,2})(?:,? ([0-9]{4}))?(న)?(?![0-9])", named_date, message)
+    message = CLOCK.sub(clock, message)
+    message = re.sub(r"₹\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)(?![0-9]|[.,][0-9])", quantity, message)
+    message = re.sub(r"(?<![\d,.])([0-9][0-9,]*(?:\.[0-9]{1,2})?) (రూపాయలు|నిమిషాలు)", quantity, message)
+    return PHONE.sub(phone, message)

@@ -30,6 +30,8 @@ class Settings:
     zonos_port: int = 1919
     zonos_token: str = field(default="", repr=False)
     zonos_warm_delivery: bool = False
+    telugu_speech_rate: float = 1.0
+    telugu_sentence_pause_ms: int = 300
     language: str = "en"
     cpu_threads: int = 2
     claude_enabled: bool = False
@@ -62,6 +64,10 @@ class Settings:
             raise ValueError("VOICEDESK_TELUGU_INDIC_VOICE must be empty, female, or male.")
         if not 1 <= self.zonos_port <= 65535:
             raise ValueError("VOICEDESK_ZONOS_PORT must be between 1 and 65535.")
+        if not 0.75 <= self.telugu_speech_rate <= 1.25:
+            raise ValueError("VOICEDESK_TELUGU_SPEECH_RATE must be between 0.75 and 1.25.")
+        if not 0 <= self.telugu_sentence_pause_ms <= 1000:
+            raise ValueError("VOICEDESK_TELUGU_SENTENCE_PAUSE_MS must be between 0 and 1000.")
         if self.telugu_clone_embedding is not None and not self.zonos_token:
             raise ValueError("Set VOICEDESK_ZONOS_TOKEN when enabling the local Telugu clone.")
         if self.language != "en" and self.whisper_model.endswith(".en"):
@@ -107,8 +113,12 @@ class Settings:
         return self.knowledge_index_override or self.database_path.with_name(self.database_path.stem + "-knowledge.npz")
 
     @property
+    def piper_voice_id(self) -> str:
+        return self.telugu_piper_voice if self.language == "te" else self.piper_voice
+
+    @property
     def piper_path(self) -> Path:
-        return self.models_dir / "piper" / f"{self.piper_voice}.onnx"
+        return self.models_dir / "piper" / f"{self.piper_voice_id}.onnx"
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -131,6 +141,8 @@ class Settings:
             zonos_port=int(os.getenv("VOICEDESK_ZONOS_PORT", str(cls.zonos_port))),
             zonos_token=os.getenv("VOICEDESK_ZONOS_TOKEN", "").strip(),
             zonos_warm_delivery=os.getenv("VOICEDESK_ZONOS_WARM_DELIVERY", "").strip().lower() in {"1", "true", "yes", "on"},
+            telugu_speech_rate=float(os.getenv("VOICEDESK_TELUGU_SPEECH_RATE", str(cls.telugu_speech_rate))),
+            telugu_sentence_pause_ms=int(os.getenv("VOICEDESK_TELUGU_SENTENCE_PAUSE_MS", str(cls.telugu_sentence_pause_ms))),
             language=os.getenv("VOICEDESK_LANGUAGE", cls.language),
             cpu_threads=int(os.getenv("VOICEDESK_CPU_THREADS", str(cls.cpu_threads))),
             claude_enabled=os.getenv("VOICEDESK_CLAUDE_ENABLED", "").lower() in {"1", "true", "yes", "on"},
